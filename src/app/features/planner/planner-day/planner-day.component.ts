@@ -4,7 +4,10 @@ import {
   computed,
   HostBinding,
   inject,
+  input,
   Input,
+  OnChanges,
+  signal,
 } from '@angular/core';
 import { T } from '../../../t.const';
 import { TaskMultiSelectService } from '../../tasks/task-multi-select.service';
@@ -50,6 +53,9 @@ import { safeFormatDate } from '../../../util/safe-format-date';
 import { TaskMultiDragService } from '../../tasks/task-multi-drag.service';
 import { TaskGroupDragPreviewComponent } from '../../tasks/task-group-drag-preview/task-group-drag-preview.component';
 import { PlannerGroupDropService } from '../planner-group-drop.service';
+import { PlannerHistoryService } from '../planner-history.service';
+import { PlannerHistoryListComponent } from '../planner-history-list/planner-history-list.component';
+import { getPlannerDaySummary, PlannerDaySummary } from '../util/get-planner-day-summary';
 
 @Component({
   selector: 'planner-day',
@@ -74,9 +80,10 @@ import { PlannerGroupDropService } from '../planner-group-drop.service';
     TranslatePipe,
     ShortDate2Pipe,
     ProgressBarComponent,
+    PlannerHistoryListComponent,
   ],
 })
-export class PlannerDayComponent {
+export class PlannerDayComponent implements OnChanges {
   protected readonly multiSelect = inject(TaskMultiSelectService);
   private _store = inject(Store);
   private _matDialog = inject(MatDialog);
@@ -88,11 +95,28 @@ export class PlannerDayComponent {
   private _externalDragService = inject(ScheduleExternalDragService);
   protected readonly multiDrag = inject(TaskMultiDragService);
   private _groupDrop = inject(PlannerGroupDropService);
+  private _historyService = inject(PlannerHistoryService);
 
   // TODO: Skipped for migration because:
   //  This input is used in a control flow expression (e.g. `@if` or `*ngIf`)
   //  and migrating would break narrowing currently.
   @Input() day!: PlannerDay;
+
+  /** Shows only the done/total count until the day is opened. */
+  isCollapsible = input(false);
+  isExpanded = signal(false);
+  private _day = signal<PlannerDay | null>(null);
+
+  summary = computed<PlannerDaySummary>(() => {
+    const day = this._day();
+    return day
+      ? getPlannerDaySummary(day, this._historyService.entriesFor(day.dayDate))
+      : { total: 0, done: 0, unlisted: [] };
+  });
+
+  ngOnChanges(): void {
+    this._day.set(this.day);
+  }
 
   @HostBinding('attr.data-day') get dataDayAttr(): string | undefined {
     return this.day?.dayDate;

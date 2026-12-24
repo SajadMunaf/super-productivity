@@ -72,6 +72,7 @@ describe('mobile bottom nav slot', () => {
         'boards',
         'schedule',
         'search',
+        'habits',
       ]);
     });
 
@@ -82,6 +83,7 @@ describe('mobile bottom nav slot', () => {
           isBoardsEnabled: false,
           isSchedulerEnabled: false,
           isSearchEnabled: false,
+          isHabitsEnabled: false,
         }),
       ).map((o) => o.id);
       expect(ids).toEqual(['inbox']);
@@ -103,6 +105,7 @@ describe('mobile bottom nav slot', () => {
         'view:v2',
         'schedule',
         'search',
+        'habits',
       ]);
       const kanban = options[3];
       expect(kanban.kind === 'route' && kanban.route).toBe('/boards/v2');
@@ -128,6 +131,7 @@ describe('mobile bottom nav slot', () => {
         'inbox',
         'schedule',
         'search',
+        'habits',
       ]);
     });
   });
@@ -148,7 +152,7 @@ describe('mobile bottom nav slot', () => {
       const ids = getAvailableBottomNavSlotOptions(features(), {
         pluginEntries: entries,
       }).map((o) => o.id);
-      expect(ids.slice(5)).toEqual([
+      expect(ids.slice(6)).toEqual([
         'plugin:p1:Doc Mode',
         'plugin:p1:Other',
         'plugin:p2:Kanban',
@@ -259,14 +263,14 @@ describe('mobile bottom nav slot', () => {
           null,
           route('planner'),
         ).map((o) => o.id),
-      ).toEqual(['inbox', 'boards', 'schedule', 'search']);
+      ).toEqual(['inbox', 'boards', 'schedule', 'search', 'habits']);
     });
 
     it('offers everything when the other slot has no destination', () => {
       expect(
         getBottomNavSlotPickerOptions(BOTTOM_NAV_SLOT_OPTIONS, route('planner'), null)
           .length,
-      ).toBe(5);
+      ).toBe(6);
     });
 
     it('keeps its own choice when both slots show the same one', () => {
@@ -275,7 +279,7 @@ describe('mobile bottom nav slot', () => {
         getBottomNavSlotPickerOptions(BOTTOM_NAV_SLOT_OPTIONS, planner, planner).map(
           (o) => o.id,
         ),
-      ).toEqual(['planner', 'inbox', 'boards', 'schedule', 'search']);
+      ).toEqual(['planner', 'inbox', 'boards', 'schedule', 'search', 'habits']);
     });
   });
 

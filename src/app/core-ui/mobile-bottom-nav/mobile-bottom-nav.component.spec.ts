@@ -69,6 +69,7 @@ describe('MobileBottomNavComponent', () => {
 
   const ALL_OFF: Partial<AppFeaturesConfig> = {
     isSchedulerEnabled: false,
+    isHabitsEnabled: false,
     isIssuesPanelEnabled: false,
     isProjectNotesEnabled: false,
   };
@@ -331,6 +332,11 @@ describe('MobileBottomNavComponent', () => {
       expect(navigateByUrl).toHaveBeenCalledOnceWith('/boards/v1');
     });
 
+    it('holds the habits tab when there are no panels', async () => {
+      const cmp = await renderSlot({ ...ALL_OFF, isHabitsEnabled: true });
+      expect(cmp.panelsSlot()?.id).toBe('habits');
+    });
+
     it('hides the slot when Planner is disabled and nothing else was chosen', async () => {
       await renderSlot({ isPlannerEnabled: false });
 
@@ -376,6 +382,7 @@ describe('MobileBottomNavComponent', () => {
       ];
       expect(items.map((el) => el.getAttribute('aria-checked'))).toEqual([
         'true',
+        'false',
         'false',
         'false',
         'false',
@@ -449,11 +456,13 @@ describe('MobileBottomNavComponent', () => {
           'Week focus',
           T.MH.SCHEDULE,
           T.MH.SEARCH,
+          T.MH.HABITS,
         ];
         expect(items.length).toBe(labels.length);
         labels.forEach((label, i) => expect(items[i].textContent).toContain(label));
         expect(items.map((el) => el.getAttribute('aria-checked'))).toEqual([
           'true',
+          'false',
           'false',
           'false',
           'false',

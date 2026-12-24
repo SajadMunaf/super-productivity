@@ -1087,6 +1087,17 @@
       "TAG": "Tag"
     },
     "SIMPLE_COUNTER": {
+      "HABIT_HUB": {
+        "BACK": "Back",
+        "DAY": "Day",
+        "HISTORY": "History",
+        "NEXT_DAY": "Next day",
+        "NEXT_MONTH": "Next month",
+        "PREV_DAY": "Previous day",
+        "PREV_MONTH": "Previous month",
+        "STREAK": "Current streak",
+        "TOTAL_DONE": "Days done"
+      },
       "D_CONFIRM_REMOVE": {
         "MSG": "Deleting a simple counter, will also delete all past data tracked on it. Are you sure you want to proceed?",
         "OK": "Do it!"

@@ -249,3 +249,25 @@
 .all-day-event {
   opacity: 0.8;
 }
+
+.day-summary {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-half);
+  width: 100%;
+  min-height: 36px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  .deadline-flag {
+    margin-inline-start: var(--s);
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}

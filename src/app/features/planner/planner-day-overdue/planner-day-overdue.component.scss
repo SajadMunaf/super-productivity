@@ -165,3 +165,17 @@
   line-height: var(--planner-item-height);
   height: 0;
 }
+
+.day-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-half);
+  width: 100%;
+  min-height: 36px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

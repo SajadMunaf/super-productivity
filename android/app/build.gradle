@@ -17,6 +17,8 @@ def releaseConfigFields = getBuildConfigFields(appConfig, false)
 android {
     defaultConfig {
         applicationId "com.superproductivity.superproductivity"
+        // personal build: installs next to the official app
+        applicationIdSuffix ".mod"
         minSdkVersion 24
         targetSdkVersion 36
         compileSdk 36

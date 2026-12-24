@@ -129,12 +129,21 @@ export class MobileBottomNavComponent {
     ),
   );
   /** The panels button's destination; `null` while it shows the panels. */
-  readonly panelsSlot = computed(() =>
-    findBottomNavSlot(
-      this._storedSlotIds.panels(),
-      this._globalConfigService.appFeatures(),
-      this._slotSources(),
-    ),
+  readonly panelsSlot = computed(
+    () =>
+      findBottomNavSlot(
+        this._storedSlotIds.panels(),
+        this._globalConfigService.appFeatures(),
+        this._slotSources(),
+      ) ??
+      // With no panels to offer, the button holds the habits tab.
+      (this.sidePanelItemCount() === 0
+        ? findBottomNavSlot(
+            'habits',
+            this._globalConfigService.appFeatures(),
+            this._slotSources(),
+          )
+        : null),
   );
   /** Per slot: the destinations its picker offers and the checked one. */
   readonly slotPickers = computed(() => {

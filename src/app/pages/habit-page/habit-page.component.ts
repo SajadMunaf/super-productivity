@@ -1,19 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SimpleCounterService } from '../../features/simple-counter/simple-counter.service';
-import { HabitTrackerComponent } from '../../features/simple-counter/habit-tracker/habit-tracker.component';
+import { HabitHubComponent } from '../../features/simple-counter/habit-hub/habit-hub.component';
 import { map } from 'rxjs/operators';
 
 @Component({
   selector: 'habit-page',
   standalone: true,
-  imports: [CommonModule, HabitTrackerComponent],
+  imports: [CommonModule, HabitHubComponent],
   template: `
     <div class="page-wrapper">
-      <habit-tracker
+      <habit-hub
         [simpleCounters]="(simpleCounters$ | async) || []"
         [disabledSimpleCounters]="(disabledSimpleCounters$ | async) || []"
-      ></habit-tracker>
+      ></habit-hub>
     </div>
   `,
   styles: [

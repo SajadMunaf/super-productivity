@@ -1,4 +1,7 @@
 <div class="days">
+  @for (dayDate of pastDays(); track dayDate) {
+    <planner-past-day [dayDate]="dayDate"></planner-past-day>
+  }
   @let overdue = overdue$ | async;
   @let overdueDeadlines = overdueDeadlines$ | async;
   @if (overdue?.length || overdueDeadlines?.length) {
@@ -8,7 +11,10 @@
     ></planner-day-overdue>
   }
   @for (day of days$ | async; track day.dayDate) {
-    <planner-day [day]="day"></planner-day>
+    <planner-day
+      [day]="day"
+      [isCollapsible]="true"
+    ></planner-day>
   }
   @if (isLoadingMore$ | async) {
     <div class="loading-more">

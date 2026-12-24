@@ -1,3 +1,4 @@
+import { map } from 'rxjs/operators';
 import { Injectable, inject, Signal } from '@angular/core';
 import { select, Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -120,6 +121,12 @@ export class GlobalConfigService {
 
   appFeatures$: Observable<AppFeaturesConfig> = this._store.pipe(
     select(selectAppFeaturesConfig),
+    // This build swaps project notes for the habits tab. Notes data is kept.
+    map((features) => ({
+      ...features,
+      isHabitsEnabled: true,
+      isProjectNotesEnabled: false,
+    })),
     shareReplay(1),
   );
 

@@ -1,10 +1,13 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
   inject,
+  Injector,
   signal,
   viewChildren,
 } from '@angular/core';
@@ -21,6 +24,16 @@ import {
 } from '../../tasks/store/task.selectors';
 import { PlannerDayOverdueComponent } from '../planner-day-overdue/planner-day-overdue.component';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { DateService } from '../../../core/date/date.service';
+import { GlobalTrackingIntervalService } from '../../../core/global-tracking-interval/global-tracking-interval.service';
+import { LayoutService } from '../../../core-ui/layout/layout.service';
+import { getDiffInDays } from '../../../util/get-diff-in-days';
+import { parseDbDateStr } from '../../../util/parse-db-date-str';
+import { PlannerPastDayComponent } from '../planner-past-day/planner-past-day.component';
+import { getPastDayStrs } from '../util/get-past-day-strs';
+
+const PAST_DAYS_INCREMENT = 7;
+const LOAD_PAST_THRESHOLD_PX = 150;
 
 @Component({
   selector: 'planner-plan-view',
@@ -31,6 +44,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
     PlannerDayComponent,
     AsyncPipe,
     PlannerDayOverdueComponent,
+    PlannerPastDayComponent,
     MatProgressSpinner,
   ],
 })
@@ -39,6 +53,10 @@ export class PlannerPlanViewComponent {
   private _store = inject(Store);
   private _destroyRef = inject(DestroyRef);
   private _elRef = inject(ElementRef);
+  private _injector = inject(Injector);
+  private _dateService = inject(DateService);
+  private _layoutService = inject(LayoutService);
+  private _globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
 
   overdue$ = this._store.select(selectUndoneOverdue);
   overdueDeadlines$ = this._store.select(selectUndoneOverdueDeadlineTasks);
@@ -46,6 +64,17 @@ export class PlannerPlanViewComponent {
   isLoadingMore$ = this._plannerService.isLoadingMore$;
 
   dayElements = viewChildren(PlannerDayComponent, { read: ElementRef });
+  pastDayElements = viewChildren(PlannerPastDayComponent, { read: ElementRef });
+
+  private _pastDaysCount = signal(PAST_DAYS_INCREMENT);
+  pastDays = computed(() => {
+    // Recompute when the logical day changes.
+    this._globalTrackingIntervalService.todayDateStr();
+    return getPastDayStrs(this._dateService.getLogicalTodayDate(), this._pastDaysCount());
+  });
+  // Until the user moves, the view stays on today while days are still loading.
+  private _isUserScrolled = false;
+  private _isLoadingPast = false;
 
   private _intersectionObserver?: IntersectionObserver;
   private _lastObservedElement?: Element;
@@ -64,11 +93,16 @@ export class PlannerPlanViewComponent {
     // Setup intersection observers when day elements change
     effect(() => {
       const elements = this.dayElements();
+      const pastElements = this.pastDayElements();
       if (elements.length > 0) {
         this._setupIntersectionObserver(elements);
-        this._setupVisibleDayObserver(elements);
+        this._setupVisibleDayObserver([...pastElements, ...elements]);
+        if (!this._isUserScrolled) {
+          afterNextRender(() => this._anchorOnToday(), { injector: this._injector });
+        }
       }
     });
+    this._setupPastDayLoading();
 
     this._setupScrollBorderDetection();
 
@@ -83,6 +117,14 @@ export class PlannerPlanViewComponent {
   }
 
   scrollToDay(dayDate: string): void {
+    this._isUserScrolled = true;
+    const daysBack = getDiffInDays(
+      parseDbDateStr(dayDate),
+      this._dateService.getLogicalTodayDate(),
+    );
+    if (daysBack >= this._pastDaysCount()) {
+      this._pastDaysCount.set(daysBack + 1);
+    }
     this._isScrollingToDay = true;
     this.visibleDayDate.set(dayDate);
 
@@ -96,6 +138,67 @@ export class PlannerPlanViewComponent {
       this._plannerService.ensureDayLoaded(dayDate);
       this._pollForElement(dayDate);
     }
+  }
+
+  /** Puts today (or the overdue list before it) first, with the past above. */
+  private _anchorOnToday(): void {
+    if (this._isUserScrolled) return;
+    const host = this._elRef.nativeElement as HTMLElement;
+    const anchor = host.querySelector('planner-day-overdue, planner-day');
+    if (!anchor) return;
+    const hostRect = host.getBoundingClientRect();
+    const rect = anchor.getBoundingClientRect();
+    const isRtl = getComputedStyle(host).direction === 'rtl';
+    host.scrollBy(
+      this._layoutService.isXs()
+        ? { top: rect.top - hostRect.top }
+        : { left: isRtl ? rect.right - hostRect.right : rect.left - hostRect.left },
+    );
+  }
+
+  private _setupPastDayLoading(): void {
+    const host = this._elRef.nativeElement as HTMLElement;
+    const onUserInput = (): void => {
+      this._isUserScrolled = true;
+    };
+    const onScroll = (): void => {
+      if (!this._isUserScrolled || this._isLoadingPast) return;
+      const distance = this._layoutService.isXs()
+        ? host.scrollTop
+        : Math.abs(host.scrollLeft);
+      if (distance < LOAD_PAST_THRESHOLD_PX) {
+        this._loadMorePastDays();
+      }
+    };
+    const inputEvents = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
+    inputEvents.forEach((ev) =>
+      host.addEventListener(ev, onUserInput, { passive: true }),
+    );
+    host.addEventListener('scroll', onScroll, { passive: true });
+    this._destroyRef.onDestroy(() => {
+      inputEvents.forEach((ev) => host.removeEventListener(ev, onUserInput));
+      host.removeEventListener('scroll', onScroll);
+    });
+  }
+
+  private _loadMorePastDays(): void {
+    const anchor = this.pastDayElements()[0]?.nativeElement as HTMLElement | undefined;
+    if (!anchor) return;
+    this._isLoadingPast = true;
+    const before = anchor.getBoundingClientRect();
+    this._pastDaysCount.update((count) => count + PAST_DAYS_INCREMENT);
+    // Days are added before the ones in view, so shift back by what they took.
+    afterNextRender(
+      () => {
+        const after = anchor.getBoundingClientRect();
+        (this._elRef.nativeElement as HTMLElement).scrollBy({
+          top: after.top - before.top,
+          left: after.left - before.left,
+        });
+        this._isLoadingPast = false;
+      },
+      { injector: this._injector },
+    );
   }
 
   private _scrollToElement(host: HTMLElement, el: HTMLElement): void {

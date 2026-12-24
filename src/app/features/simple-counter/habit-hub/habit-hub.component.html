@@ -1,0 +1,285 @@
+<div class="hub">
+  @if (openHabit(); as habit) {
+    <header class="detail-header">
+      <button
+        mat-icon-button
+        (click)="openHabitId.set(null)"
+        [attr.aria-label]="T.F.SIMPLE_COUNTER.HABIT_HUB.BACK | translate"
+      >
+        <mat-icon class="mirror-rtl">arrow_back</mat-icon>
+      </button>
+      <h2>{{ habit.title }}</h2>
+      <button
+        mat-icon-button
+        (click)="editSettings(habit)"
+        [attr.aria-label]="T.G.EDIT | translate"
+      >
+        <mat-icon>edit</mat-icon>
+      </button>
+    </header>
+
+    @if (detail(); as d) {
+      <div class="stats">
+        <div>
+          <strong>{{ d.streak }}</strong>
+          <span>{{ T.F.SIMPLE_COUNTER.HABIT_HUB.STREAK | translate }}</span>
+        </div>
+        <div>
+          <strong>{{ d.month }}</strong>
+          <span>{{ d.percent }}%</span>
+        </div>
+        <div>
+          <strong>{{ d.totalDays }}</strong>
+          <span>{{ T.F.SIMPLE_COUNTER.HABIT_HUB.TOTAL_DONE | translate }}</span>
+        </div>
+      </div>
+
+      <ng-container
+        [ngTemplateOutlet]="calendar"
+        [ngTemplateOutletContext]="{ cells: habitCells() }"
+      ></ng-container>
+
+      @if (d.row) {
+        <div class="picked">
+          <div class="picked-title">{{ selectedDayLabel() }}</div>
+          <ng-container
+            [ngTemplateOutlet]="habitRow"
+            [ngTemplateOutletContext]="{ row: d.row }"
+          ></ng-container>
+        </div>
+      }
+    }
+  } @else {
+    <div class="tabs">
+      <button
+        type="button"
+        [class.active]="view() === 'day'"
+        (click)="view.set('day')"
+      >
+        {{ T.F.SIMPLE_COUNTER.HABIT_HUB.DAY | translate }}
+      </button>
+      <button
+        type="button"
+        [class.active]="view() === 'history'"
+        (click)="view.set('history')"
+      >
+        {{ T.F.SIMPLE_COUNTER.HABIT_HUB.HISTORY | translate }}
+      </button>
+    </div>
+
+    @if (view() === 'day') {
+      <div class="switcher">
+        <button
+          mat-icon-button
+          (click)="shiftDay(-1)"
+          [attr.aria-label]="T.F.SIMPLE_COUNTER.HABIT_HUB.PREV_DAY | translate"
+        >
+          <mat-icon class="mirror-rtl">chevron_left</mat-icon>
+        </button>
+        <div class="switcher-label">
+          <strong>{{ selectedDayLabel() }}</strong>
+          <span>{{ dayTally().done }}/{{ dayTally().total }}</span>
+        </div>
+        <button
+          mat-icon-button
+          (click)="shiftDay(1)"
+          [disabled]="selectedDay() === todayStr()"
+          [attr.aria-label]="T.F.SIMPLE_COUNTER.HABIT_HUB.NEXT_DAY | translate"
+        >
+          <mat-icon class="mirror-rtl">chevron_right</mat-icon>
+        </button>
+      </div>
+
+      <div
+        cdkDropList
+        (cdkDropListDropped)="drop($event)"
+      >
+        @for (row of dayRows(); track row.counter.id) {
+          <div
+            cdkDrag
+            [cdkDragStartDelay]="dragDelayForTouch()"
+          >
+            <ng-container
+              [ngTemplateOutlet]="habitRow"
+              [ngTemplateOutletContext]="{ row: row }"
+            ></ng-container>
+          </div>
+        }
+      </div>
+
+      <button
+        mat-stroked-button
+        class="add-habit-btn"
+        (click)="addHabit()"
+      >
+        <mat-icon>add</mat-icon>
+        {{ T.F.SIMPLE_COUNTER.HABIT_TRACKER.ADD_HABIT | translate }}
+      </button>
+
+      @if (disabledSimpleCounters().length) {
+        <button
+          type="button"
+          class="disabled-toggle"
+          (click)="isShowDisabled.set(!isShowDisabled())"
+        >
+          <mat-icon>{{ isShowDisabled() ? 'expand_less' : 'expand_more' }}</mat-icon>
+          {{ T.F.SIMPLE_COUNTER.HABIT_TRACKER.DISABLED_HABITS | translate }} ({{
+            disabledSimpleCounters().length
+          }})
+        </button>
+        @if (isShowDisabled()) {
+          @for (counter of disabledSimpleCounters(); track counter.id) {
+            <div class="disabled-item">
+              <span>{{ counter.title }}</span>
+              <button
+                mat-icon-button
+                (click)="enableHabit(counter.id)"
+                [attr.aria-label]="T.F.SIMPLE_COUNTER.FORM.L_IS_ENABLED | translate"
+              >
+                <mat-icon>visibility</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                (click)="editSettings(counter)"
+                [attr.aria-label]="T.G.EDIT | translate"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+            </div>
+          }
+        }
+      }
+    } @else {
+      <ng-container
+        [ngTemplateOutlet]="calendar"
+        [ngTemplateOutletContext]="{ cells: allCells() }"
+      ></ng-container>
+
+      <div class="picked">
+        <div class="picked-title">
+          {{ selectedDayLabel() }} · {{ dayTally().done }}/{{ dayTally().total }}
+        </div>
+        @for (row of dayRows(); track row.counter.id) {
+          <ng-container
+            [ngTemplateOutlet]="habitRow"
+            [ngTemplateOutletContext]="{ row: row }"
+          ></ng-container>
+        }
+      </div>
+
+      <div class="month-list">
+        @for (row of monthRows(); track row.counter.id) {
+          <button
+            type="button"
+            class="month-row"
+            (click)="showHabit(row.counter.id)"
+          >
+            <span class="name">{{ row.counter.title }}</span>
+            <span class="bar"><span [style.width.%]="row.percent"></span></span>
+            <span class="count">{{ row.done }}/{{ row.total }}</span>
+          </button>
+        }
+      </div>
+    }
+  }
+</div>
+
+<ng-template
+  #habitRow
+  let-row="row"
+>
+  <div
+    class="habit"
+    [class.is-off]="!row.isScheduled"
+  >
+    <button
+      type="button"
+      class="habit-title"
+      (click)="showHabit(row.counter.id)"
+    >
+      @if (row.counter.icon && row.counter.icon.startsWith(':')) {
+        <mat-icon [svgIcon]="row.counter.icon"></mat-icon>
+      } @else {
+        <mat-icon>{{ row.counter.icon || 'task_alt' }}</mat-icon>
+      }
+      <span class="name">{{ row.counter.title }}</span>
+      @if (row.streak) {
+        <span class="streak">🔥 {{ row.streak }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      class="check"
+      [class.is-done]="row.status === 'done'"
+      [class.is-missed]="row.status === 'missed'"
+      [attr.aria-label]="row.counter.title"
+      [attr.aria-pressed]="row.status === 'done'"
+      (click)="track(row.counter)"
+      (contextmenu)="editValue(row.counter, $event)"
+    >
+      @if (row.counter.type === SimpleCounterType.StopWatch) {
+        <span>{{ row.value ? (row.value | msToString) : '0m' }}</span>
+      } @else if (isCheckbox(row.counter)) {
+        @if (row.value) {
+          <mat-icon>check</mat-icon>
+        }
+      } @else {
+        <span
+          >{{ row.value
+          }}{{ row.counter.streakMinValue ? '/' + row.counter.streakMinValue : '' }}</span
+        >
+      }
+    </button>
+  </div>
+</ng-template>
+
+<ng-template
+  #calendar
+  let-cells="cells"
+>
+  <div class="switcher">
+    <button
+      mat-icon-button
+      (click)="shiftMonth(-1)"
+      [attr.aria-label]="T.F.SIMPLE_COUNTER.HABIT_HUB.PREV_MONTH | translate"
+    >
+      <mat-icon class="mirror-rtl">chevron_left</mat-icon>
+    </button>
+    <div class="switcher-label">
+      <strong>{{ monthLabel() }}</strong>
+    </div>
+    <button
+      mat-icon-button
+      (click)="shiftMonth(1)"
+      [disabled]="isCurrentMonth()"
+      [attr.aria-label]="T.F.SIMPLE_COUNTER.HABIT_HUB.NEXT_MONTH | translate"
+    >
+      <mat-icon class="mirror-rtl">chevron_right</mat-icon>
+    </button>
+  </div>
+
+  <div class="calendar">
+    @for (label of weekdayLabels(); track $index) {
+      <span class="weekday">{{ label }}</span>
+    }
+    @for (cell of cells; track cell.dayStr) {
+      <button
+        type="button"
+        class="cell"
+        [class]="'cell status-' + cell.status"
+        [class.outside]="!cell.isInMonth"
+        [class.selected]="cell.dayStr === selectedDay()"
+        [class.has-ratio]="cell.ratio !== null"
+        [class.is-full]="cell.ratio === 1"
+        [style.--ratio]="cell.ratio"
+        [disabled]="cell.dayStr > todayStr()"
+        (click)="selectDay(cell.dayStr)"
+      >
+        <span>{{ cell.dayNr }}</span>
+        @if (cell.label) {
+          <small>{{ cell.label }}</small>
+        }
+      </button>
+    }
+  </div>
+</ng-template>
