@@ -843,12 +843,14 @@
       },
       "DAY_LOAD": "المخطط: {{planned}} / المتاح: {{available}}",
       "EDIT_REPEATED_TASK": "تعديل المهمة المتكررة '{{taskName}}'",
+      "NEXT_MONTH": "الشهر التالي",
       "NO_TASKS": "تم تحميل الانتقالات. استخدم التحديدات أدناه لتعيينها",
       "PLANNED_LOAD": "المخطط: {{planned}}",
       "PLAN_VIEW": {
         "NO_DEADLINES": "لا توجد مواعيد نهائية",
         "NO_SCHEDULED_ITEMS": "لا توجد عناصر مجدولة"
       },
+      "PREV_MONTH": "الشهر السابق",
       "S": {
         "REMOVED_PLAN_DATE": "تمت إزالة تاريخ الخطة للمهمة '{{taskTitle}}'",
         "TASK_ALREADY_PLANNED": "المهمة مخططة بالفعل لـ {{date}}",

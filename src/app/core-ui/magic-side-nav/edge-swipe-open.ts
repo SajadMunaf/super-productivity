@@ -14,7 +14,8 @@ const EDGE_SWIPE_MAX_START_DELAY_MS = DRAG_DELAY_FOR_TOUCH - 100;
  * Elements whose own horizontal swipe is the main gesture of the view: the
  * schedule day pager and the planner calendar. An edge touch on them stays theirs.
  */
-const HORIZONTAL_SWIPE_OWNERS = 'swipe-pager, planner-calendar-nav';
+const HORIZONTAL_SWIPE_OWNERS =
+  'swipe-pager, planner-calendar-nav, planner-month-view .month-grid';
 
 export interface EdgeSwipeOpenOptions {
   /** Viewport width, read on each touchstart so rotation needs no handling. */

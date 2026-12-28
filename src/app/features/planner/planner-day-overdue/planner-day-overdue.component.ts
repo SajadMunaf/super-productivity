@@ -4,7 +4,6 @@ import {
   computed,
   inject,
   input,
-  signal,
 } from '@angular/core';
 import { T } from '../../../t.const';
 import { TaskMultiSelectService } from '../../tasks/task-multi-select.service';
@@ -53,15 +52,6 @@ export class PlannerDayOverdueComponent {
   private _externalDragService = inject(ScheduleExternalDragService);
   overdueTasks = input<TaskCopy[] | null>();
   overdueDeadlineTasks = input<TaskCopy[] | null>();
-  isExpanded = signal(false);
-  taskCount = computed(
-    () =>
-      new Set(
-        [...(this.overdueTasks() || []), ...(this.overdueDeadlineTasks() || [])].map(
-          (t) => t.id,
-        ),
-      ).size,
-  );
   totalEstimate = computed(() => {
     const tasks = this.overdueTasks();
     if (!tasks) return 0;

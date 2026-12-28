@@ -1,8 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PlannerPlanViewComponent } from './planner-plan-view.component';
 import { PlannerService } from '../planner.service';
-import { PlannerHistoryService } from '../planner-history.service';
-import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { BehaviorSubject, of } from 'rxjs';
 import {
@@ -28,11 +26,6 @@ describe('PlannerPlanViewComponent', () => {
       imports: [PlannerPlanViewComponent],
       providers: [
         { provide: PlannerService, useValue: mockPlannerService },
-        { provide: PlannerHistoryService, useValue: { entriesFor: () => [] } },
-        {
-          provide: DateTimeFormatService,
-          useValue: { textLocale: () => 'en-US', monthDayLocale: () => 'en-US' },
-        },
         provideMockStore({
           selectors: [
             { selector: selectUndoneOverdue, value: [] },

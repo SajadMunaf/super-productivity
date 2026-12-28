@@ -39,6 +39,7 @@
             [class.is-today]="day.isToday"
             [class.is-active]="day.dateStr === visibleDayDate()"
             [class.is-past]="day.isPast"
+            [disabled]="day.isPast && !day.isToday"
             (click)="onDayTap(day.dateStr)"
           >
             {{ day.dayOfMonth }}

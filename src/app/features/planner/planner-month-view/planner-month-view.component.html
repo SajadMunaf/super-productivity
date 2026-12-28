@@ -1,0 +1,84 @@
+<div class="month">
+  <div class="month-header">
+    <button
+      mat-icon-button
+      type="button"
+      class="prev-month"
+      [attr.aria-label]="T.F.PLANNER.PREV_MONTH | translate"
+      (click)="changeMonth(-1)"
+    >
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <div class="month-title">{{ monthTitle() }}</div>
+    <button
+      mat-button
+      type="button"
+      (click)="showToday()"
+    >
+      {{ T.G.TODAY_TAG_TITLE | translate }}
+    </button>
+    <button
+      mat-icon-button
+      type="button"
+      class="next-month"
+      [attr.aria-label]="T.F.PLANNER.NEXT_MONTH | translate"
+      (click)="changeMonth(1)"
+    >
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
+
+  <div
+    class="month-grid"
+    (touchstart)="onTouchStart($event)"
+    (touchend)="onTouchEnd($event)"
+  >
+    @for (label of weekdayLabels(); track $index) {
+      <div class="weekday">{{ label }}</div>
+    }
+    @for (week of weeks(); track $index) {
+      @for (cell of week; track $index) {
+        @if (cell) {
+          @let summary = summaries().get(cell.dayDate);
+          <button
+            type="button"
+            class="day-cell"
+            [attr.data-date]="cell.dayDate"
+            [class.is-today]="cell.dayDate === todayStr()"
+            [class.is-selected]="cell.dayDate === selectedDay()"
+            [attr.aria-pressed]="cell.dayDate === selectedDay()"
+            [style.--done-shade.%]="summary?.shade || 0"
+            (click)="selectDay(cell.dayDate)"
+          >
+            <span class="day-number">{{ cell.dayOfMonth }}</span>
+            <span class="day-count">
+              @if (summary?.total) {
+                {{ summary?.done }}/{{ summary?.total }}
+              }
+            </span>
+          </button>
+        } @else {
+          <div></div>
+        }
+      }
+    }
+  </div>
+</div>
+
+@if (selectedDay()) {
+  <div class="selected-day">
+    @for (day of selectedPlannerDays(); track day.dayDate) {
+      <planner-day [day]="day"></planner-day>
+    } @empty {
+      <div class="selected-day-title">{{ selectedDayTitle() }}</div>
+    }
+
+    @if (selectedSummary()?.unlisted?.length) {
+      <planner-history-list
+        [entries]="selectedSummary()!.unlisted"
+      ></planner-history-list>
+    } @else if (!selectedPlannerDays().length) {
+      <div class="no-tasks">{{ T.F.PLANNER.NO_TASKS | translate }}</div>
+    }
+  </div>
+}
