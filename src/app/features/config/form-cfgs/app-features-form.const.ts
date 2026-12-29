@@ -53,15 +53,8 @@ export const APP_FEATURES_FORM_CFG: ConfigFormSection<AppFeaturesConfig> = {
         icon: 'grid_view',
       },
     },
-    {
-      key: 'isHabitsEnabled',
-      type: 'slide-toggle',
-      templateOptions: {
-        label: T.GCF.APP_FEATURES.HABITS,
-        description: T.GCF.APP_FEATURES.HABITS_HINT,
-        icon: 'heart_check',
-      },
-    },
+    // This build always shows the habits tab in place of project notes, so neither
+    // has a switch: see GlobalConfigService.appFeatures$.
     TIME_TRACKING_SWITCH_FORM_ITEM,
     {
       key: 'isFocusModeEnabled',
@@ -88,15 +81,6 @@ export const APP_FEATURES_FORM_CFG: ConfigFormSection<AppFeaturesConfig> = {
         label: T.GCF.APP_FEATURES.ISSUES_PANEL,
         description: T.GCF.APP_FEATURES.ISSUES_PANEL_HINT,
         icon: 'webhook',
-      },
-    },
-    {
-      key: 'isProjectNotesEnabled',
-      type: 'slide-toggle',
-      templateOptions: {
-        label: T.GCF.APP_FEATURES.PROJECT_NOTES,
-        description: T.GCF.APP_FEATURES.PROJECT_NOTES_HINT,
-        icon: 'comment',
       },
     },
     {
