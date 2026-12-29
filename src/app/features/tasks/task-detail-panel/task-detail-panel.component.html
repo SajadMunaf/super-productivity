@@ -26,6 +26,25 @@
     }
   </header>
 
+  <!-- The timer comes first. A parent is tracked through its sub tasks. -->
+  @if (isShowTrackTime()) {
+    <div class="group">
+      <task-detail-item
+        class="track-time-row"
+        [type]="'input'"
+        (collapseParent)="collapseParent()"
+        (editActionTriggered)="toggleTrackTime()"
+        (keyPress)="onItemKeyPress($event)"
+      >
+        <mat-icon input-title>{{ isCurrent() ? 'pause' : 'play_arrow' }}</mat-icon>
+        <span input-value>{{
+          (isCurrent() ? T.F.TASK.CMP.TRACK_TIME_STOP : T.F.TASK.CMP.TRACK_TIME)
+            | translate
+        }}</span>
+      </task-detail-item>
+    </div>
+  }
+
   <!-- Parent sits right under the title: it names what this subtask belongs to. -->
   @if (task().parentId) {
     <div class="group">

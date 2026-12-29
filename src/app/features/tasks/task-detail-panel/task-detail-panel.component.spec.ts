@@ -76,10 +76,18 @@ describe('TaskDetailPanelComponent', () => {
     ]);
     mockTaskService = jasmine.createSpyObj(
       'TaskService',
-      ['update', 'setSelectedId', 'focusTaskIfPossible', 'addSubTaskTo'],
+      [
+        'update',
+        'setSelectedId',
+        'focusTaskIfPossible',
+        'addSubTaskTo',
+        'setCurrentId',
+        'pauseCurrent',
+      ],
       {
         taskDetailPanelTargetPanel$: of(null),
         selectedTaskId: jasmine.createSpy().and.returnValue(null),
+        currentTaskId: jasmine.createSpy().and.returnValue(null),
       },
     );
     const mockLayoutService = jasmine.createSpyObj('LayoutService', [], {
@@ -88,6 +96,7 @@ describe('TaskDetailPanelComponent', () => {
     });
     const mockGlobalConfigService = jasmine.createSpyObj('GlobalConfigService', [], {
       cfg: jasmine.createSpy().and.returnValue({ keyboard: {} }),
+      appFeatures: jasmine.createSpy().and.returnValue({ isTimeTrackingEnabled: true }),
       // Formatting off keeps these specs on the plain-textarea notes path; the
       // live markdown editor (#9910) has its own specs and an e2e.
       tasks: jasmine
@@ -336,7 +345,8 @@ describe('TaskDetailPanelComponent', () => {
         ).toBe('false');
         expect(host.querySelector('task-title')?.textContent?.trim()).toBe('Fix sync');
         expect(host.querySelector('issue-header')?.textContent).toContain('#42');
-        expect(component.noteWrapperElRef()).toBe(component.itemEls()[1]);
+        // [0] is the track time row, [1] the issue
+        expect(component.noteWrapperElRef()).toBe(component.itemEls()[2]);
       }
     });
   });
@@ -708,6 +718,41 @@ describe('TaskDetailPanelComponent', () => {
     });
   });
 
+  describe('track time row', () => {
+    const row = (): HTMLElement | null =>
+      (fixture.nativeElement as HTMLElement).querySelector('.track-time-row');
+
+    it('is the first row and offers to start an open task', () => {
+      componentRef.setInput('task', { ...MOCK_TASK, isDone: false, subTaskIds: [] });
+      fixture.detectChanges();
+
+      const first = (fixture.nativeElement as HTMLElement).querySelector(
+        'task-detail-item',
+      );
+      expect(first).toBe(row());
+      expect(row()?.textContent).toContain('F.TASK.CMP.TRACK_TIME');
+    });
+
+    it('is hidden for done tasks and for parents', () => {
+      componentRef.setInput('task', { ...MOCK_TASK, isDone: true, subTaskIds: [] });
+      fixture.detectChanges();
+      expect(row()).toBeNull();
+
+      componentRef.setInput('task', { ...MOCK_TASK, isDone: false, subTaskIds: ['s'] });
+      fixture.detectChanges();
+      expect(row()).toBeNull();
+    });
+
+    it('starts tracking the task', () => {
+      componentRef.setInput('task', { ...MOCK_TASK, isDone: false, subTaskIds: [] });
+      fixture.detectChanges();
+
+      component.toggleTrackTime();
+
+      expect(mockTaskService.setCurrentId).toHaveBeenCalledOnceWith(MOCK_TASK.id);
+    });
+  });
+
   describe('priority row icon', () => {
     const title = (): HTMLElement =>
       (fixture.nativeElement as HTMLElement).querySelector(
@@ -864,6 +909,7 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
           useValue: {
             taskDetailPanelTargetPanel$: EMPTY,
             selectedTaskId: () => undefined,
+            currentTaskId: () => null,
             getByIdWithSubTaskData$: () => of(null),
             update: () => undefined,
             setSelectedId: () => undefined,
@@ -879,6 +925,7 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
             cfg: () => ({}),
             misc: () => ({}),
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
+            appFeatures: () => ({ isTimeTrackingEnabled: true }),
           },
         },
         { provide: IssueService, useValue: { getById$: () => of(null) } },
@@ -1135,6 +1182,7 @@ describe('TaskDetailPanelComponent notes target does not auto-edit', () => {
           useValue: {
             taskDetailPanelTargetPanel$: of(TaskDetailTargetPanel.Notes),
             selectedTaskId: () => 'B',
+            currentTaskId: () => null,
             getByIdWithSubTaskData$: () => of(null),
             update: () => undefined,
             setSelectedId: () => undefined,
@@ -1150,6 +1198,7 @@ describe('TaskDetailPanelComponent notes target does not auto-edit', () => {
             cfg: () => ({}),
             misc: () => ({}),
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
+            appFeatures: () => ({ isTimeTrackingEnabled: true }),
           },
         },
         { provide: IssueService, useValue: { getById$: () => of(null) } },
@@ -1237,6 +1286,7 @@ describe('TaskDetailPanelComponent add sub-task', () => {
           useValue: {
             taskDetailPanelTargetPanel$: EMPTY,
             selectedTaskId: () => undefined,
+            currentTaskId: () => null,
             getByIdWithSubTaskData$: () => of(null),
             update: () => undefined,
             setSelectedId: () => undefined,
@@ -1255,6 +1305,7 @@ describe('TaskDetailPanelComponent add sub-task', () => {
             cfg: () => ({ keyboard: { taskAddSubTask: 'a' } }),
             misc: () => ({}),
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
+            appFeatures: () => ({ isTimeTrackingEnabled: true }),
           },
         },
         { provide: IssueService, useValue: { getById$: () => of(null) } },

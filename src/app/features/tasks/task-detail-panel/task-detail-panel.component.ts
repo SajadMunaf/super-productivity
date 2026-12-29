@@ -247,6 +247,26 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
     ? T.F.TASK.ADDITIONAL_INFO.PASTE_IMAGE_HINT_MAC
     : T.F.TASK.ADDITIONAL_INFO.PASTE_IMAGE_HINT;
 
+  readonly isCurrent = computed(
+    () => this.taskService.currentTaskId() === this.task().id,
+  );
+  readonly isShowTrackTime = computed(() => {
+    const task = this.task();
+    return (
+      !task.isDone &&
+      !task.subTaskIds.length &&
+      (this.isCurrent() || this._globalConfigService.appFeatures().isTimeTrackingEnabled)
+    );
+  });
+
+  toggleTrackTime(): void {
+    if (this.isCurrent()) {
+      this.taskService.pauseCurrent();
+    } else {
+      this.taskService.setCurrentId(this.task().id);
+    }
+  }
+
   // Panel state signals grouped together
   panelState = {
     selectedItemIndex: signal(0),
