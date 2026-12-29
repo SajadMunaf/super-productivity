@@ -328,7 +328,7 @@ describe('TaskDetailPanelComponent', () => {
       expect(fixture.nativeElement.querySelector('.task-detail-more-btn')).toBeNull();
     });
 
-    it('opens linked tasks with a collapsed issue before notes on mobile and desktop', () => {
+    it('opens linked tasks with a collapsed issue after notes on mobile and desktop', () => {
       componentRef.setInput('task', {
         ...MOCK_TASK,
         issueType: 'GITHUB',
@@ -345,8 +345,11 @@ describe('TaskDetailPanelComponent', () => {
         ).toBe('false');
         expect(host.querySelector('task-title')?.textContent?.trim()).toBe('Fix sync');
         expect(host.querySelector('issue-header')?.textContent).toContain('#42');
-        // [0] is the track time row, [1] the issue
+        // [0] is the track time row, [1] the sub tasks, then the notes and the issue
         expect(component.noteWrapperElRef()).toBe(component.itemEls()[2]);
+        expect(component.itemEls()[3].elementRef.nativeElement.className).toContain(
+          'issue-row',
+        );
       }
     });
   });
@@ -741,6 +744,15 @@ describe('TaskDetailPanelComponent', () => {
       componentRef.setInput('task', { ...MOCK_TASK, isDone: false, subTaskIds: ['s'] });
       fixture.detectChanges();
       expect(row()).toBeNull();
+    });
+
+    it('is followed by the sub tasks row and then the notes', () => {
+      componentRef.setInput('task', { ...MOCK_TASK, isDone: false, subTaskIds: [] });
+      fixture.detectChanges();
+
+      const rows = component.itemEls();
+      expect(rows[1].elementRef.nativeElement.querySelector('.add-btn')).not.toBeNull();
+      expect(rows[2]).toBe(component.noteWrapperElRef()!);
     });
 
     it('starts tracking the task', () => {

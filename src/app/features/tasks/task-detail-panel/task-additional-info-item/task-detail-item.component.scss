@@ -239,6 +239,13 @@
     }
   }
 
+  // The notes template hint keeps its own lines instead of being cut to one.
+  .standard-size & ::ng-deep span.notes-hint {
+    display: block;
+    padding-block: var(--s);
+    white-space: pre-line;
+  }
+
   // A value shorter than a row (a lone project name) centers on the icon;
   // taller ones start at the top.
   .full-size & {
