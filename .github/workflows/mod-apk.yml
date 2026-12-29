@@ -30,12 +30,19 @@ jobs:
       - run: npm run sync:android
       - name: Build APK
         working-directory: android
+        # The key lives only in the repository secrets. Losing it means the next
+        # build no longer installs over the app without uninstalling it first.
         env:
-          RELEASE_KEYSTORE_PASSWORD: spmodbuild
+          KEYSTORE_BASE64: ${{ secrets.MOD_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.MOD_KEYSTORE_PASSWORD }}
           RELEASE_KEYSTORE_ALIAS: spmod
-          RELEASE_KEY_PASSWORD: spmodbuild
+          RELEASE_KEY_PASSWORD: ${{ secrets.MOD_KEYSTORE_PASSWORD }}
         run: |
-          cp mod/signing.jks ../keystore.jks
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$RELEASE_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the MOD_KEYSTORE_BASE64 and MOD_KEYSTORE_PASSWORD secrets."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > ../keystore.jks
           ./gradlew assembleFdroidRelease
       - name: Publish APK as a release
         env:
